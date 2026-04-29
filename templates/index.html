@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microplastic Pollution Predictor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --ocean:   #043D5D;
+            --teal:    #0A7EA4;
+            --cyan:    #00C2D1;
+            --foam:    #E0F7FA;
+            --warn:    #FF6B35;
+            --light:   #F0F9FF;
+            --white:   #FFFFFF;
+            --text:    #0D2B3E;
+            --muted:   #5C8A9F;
+        }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background: var(--ocean);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* animated wave background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 80%, rgba(0,194,209,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 20%, rgba(10,126,164,0.15) 0%, transparent 55%);
+            pointer-events: none;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 560px;
+            padding: 2.5rem 2.5rem 2rem;
+            position: relative;
+            box-shadow: 0 32px 80px rgba(4,61,93,0.45), 0 0 0 1px rgba(0,194,209,0.15);
+            animation: rise 0.6s cubic-bezier(.22,.68,0,1.2) both;
+        }
+
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(28px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0)     scale(1);    }
+        }
+
+        /* accent bar */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 2rem; right: 2rem;
+            height: 3px;
+            background: linear-gradient(90deg, var(--cyan), var(--teal));
+            border-radius: 0 0 4px 4px;
+        }
+
+        .header { text-align: center; margin-bottom: 2rem; }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--foam);
+            color: var(--teal);
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin-bottom: 1rem;
+        }
+
+        .badge::before {
+            content: '';
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--cyan);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.4; transform: scale(0.7); }
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--ocean);
+            line-height: 1.2;
+            margin-bottom: 0.4rem;
+        }
+
+        h1 span { color: var(--teal); }
+
+        .subtitle {
+            font-family: 'Space Mono', monospace;
+            font-size: 11.5px;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+        }
+
+        /* grid layout for inputs */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 1.5rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .range-hint {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: #9BBFCC;
+        }
+
+        .field input {
+            background: var(--light);
+            border: 1.5px solid #D0EAF3;
+            border-radius: 10px;
+            padding: 10px 13px;
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+            width: 100%;
+        }
+
+        .field input:focus {
+            border-color: var(--cyan);
+            background: var(--white);
+            box-shadow: 0 0 0 3px rgba(0,194,209,0.12);
+        }
+
+        .field input::placeholder { color: #A8C8D5; }
+
+        /* remove number arrows */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--teal), var(--ocean));
+            color: var(--white);
+            border: none;
+            border-radius: 12px;
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+            box-shadow: 0 6px 24px rgba(10,126,164,0.35);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            border-radius: inherit;
+        }
+
+        .btn:hover  { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(10,126,164,0.45); }
+        .btn:active { transform: translateY(0);    box-shadow: 0 4px 12px rgba(10,126,164,0.3); }
+
+        /* result box */
+        .result {
+            margin-top: 1.25rem;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 0.02em;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .result:empty { display: none; }
+
+        /* Flask will fill {{ prediction_text }} — style based on content via JS */
+        .result.safe    { background: #E6F9F0; color: #0A6640; border: 1.5px solid #7EDCAD; }
+        .result.risk    { background: #FFF0EA; color: #B83A10; border: 1.5px solid #FFB08A; }
+        .result.default { background: var(--foam); color: var(--teal); border: 1.5px solid #A0DDE8; }
+
+        /* footer */
+        .footer {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.03em;
+        }
+
+        @media (max-width: 480px) {
+            .card  { padding: 1.75rem 1.25rem 1.5rem; }
+            .grid  { grid-template-columns: 1fr; }
+            h1     { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+
+    <div class="header">
+        <div class="badge">AI &amp; ML PROJECT</div>
+        <h1>Microplastic <span>Pollution</span><br>Predictor</h1>
+        <p class="subtitle">Indian Rivers — Water Quality Analysis</p>
+    </div>
+
+    <form action="/predict" method="post" id="predictForm">
+        <div class="grid">
+
+            <div class="field">
+                <label>pH</label>
+                <span class="range-hint">6.5 – 8.5</span>
+                <input type="number" step="any" name="ph" placeholder="e.g. 7.2">
+            </div>
+
+            <div class="field">
+                <label>Hardness</label>
+                <span class="range-hint">50 – 300</span>
+                <input type="number" step="any" name="Hardness" placeholder="e.g. 180">
+            </div>
+
+            <div class="field">
+                <label>Solids</label>
+                <span class="range-hint">500 – 20000</span>
+                <input type="number" step="any" name="Solids" placeholder="e.g. 10000">
+            </div>
+
+            <div class="field">
+                <label>Chloramines</label>
+                <span class="range-hint">0 – 10</span>
+                <input type="number" step="any" name="Chloramines" placeholder="e.g. 5.5">
+            </div>
+
+            <div class="field">
+                <label>Sulfate</label>
+                <span class="range-hint">100 – 400</span>
+                <input type="number" step="any" name="Sulfate" placeholder="e.g. 250">
+            </div>
+
+            <div class="field">
+                <label>Conductivity</label>
+                <span class="range-hint">200 – 800</span>
+                <input type="number" step="any" name="Conductivity" placeholder="e.g. 420">
+            </div>
+
+            <div class="field">
+                <label>Organic Carbon</label>
+                <span class="range-hint">5 – 30</span>
+                <input type="number" step="any" name="Organic_carbon" placeholder="e.g. 14">
+            </div>
+
+            <div class="field">
+                <label>Trihalomethanes</label>
+                <span class="range-hint">20 – 120</span>
+                <input type="number" step="any" name="Trihalomethanes" placeholder="e.g. 66">
+            </div>
+
+            <div class="field" style="grid-column: 1 / -1;">
+                <label>Turbidity</label>
+                <span class="range-hint">1 – 10</span>
+                <input type="number" step="any" name="Turbidity" placeholder="e.g. 4.0">
+            </div>
+
+        </div>
+
+        <button type="submit" class="btn">&#9656; Analyse Water Sample</button>
+    </form>
+
+    <!-- Flask injects result here -->
+    <div class="result default" id="resultBox">{{ prediction_text }}</div>
+
+    <div class="footer">
+        Vaikunth Verma &nbsp;·&nbsp; Vansh Rathi &nbsp;·&nbsp; Siddhart &nbsp;·&nbsp; AI &amp; ML
+    </div>
+
+</div>
+
+<script>
+    // Style result box based on prediction text
+    const box  = document.getElementById('resultBox');
+    const text = box.textContent.trim().toLowerCase();
+    if (text) {
+        if (text.includes('not') || text.includes('risk') || text.includes('unsafe') || text.includes('0'))
+            box.className = 'result risk';
+        else if (text.includes('safe') || text.includes('potable') || text.includes('1'))
+            box.className = 'result safe';
+        else
+            box.className = 'result default';
+    }
+
+    // Input entrance animation
+    document.querySelectorAll('.field').forEach((f, i) => {
+        f.style.opacity = '0';
+        f.style.transform = 'translateY(10px)';
+        f.style.transition = `opacity 0.35s ${i * 0.04}s ease, transform 0.35s ${i * 0.04}s ease`;
+        requestAnimationFrame(() => {
+            f.style.opacity = '1';
+            f.style.transform = 'translateY(0)';
+        });
+    });
+</script>
+
+</body>
+</html>
